@@ -4,8 +4,8 @@
 #   producer.py --> Kafka (raw) --> NiFi --> Kafka (clean) --> Spark --> PostgreSQL
 #
 # Kafka runs in KRaft mode (no ZooKeeper). NiFi 2.x exposes HTTPS on 8443.
-# Spark runs inside Docker so the job does not depend on the Windows Hadoop
-# winutils / JDK 24-vs-17 setup on the host machine.
+# Spark runs inside Docker, so the job does not depend on host Java/Hadoop
+# installations.
 # ---------------------------------------------------------------------------
 
 name: fleet-fuel-monitor
