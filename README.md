@@ -129,11 +129,12 @@ $docker = "$env:LOCALAPPDATA\Programs\DockerDesktop\resources\bin\docker.exe"
 |---|---|---|
 | Kafka (host clients) | `127.0.0.1:9092` | — |
 | Kafka (containers) | `kafka:29092` | — |
-| NiFi UI | <https://localhost:8443/nifi> | `admin` / `FleetNiFi2026!` |
+| NiFi UI | <https://localhost:8443/nifi> | `NIFI_USERNAME` / `NIFI_PASSWORD` from `.env` |
 | Spark UI | <http://localhost:8081> | — |
-| PostgreSQL | `localhost:5432`, db `fleet` | `fleet` / `fleetpass` |
+| PostgreSQL | `localhost:5432`, db `fleet` | `POSTGRES_USER` / `POSTGRES_PASSWORD` from `.env` |
 
-Credentials come from `.env`. Change them before sharing the project.
+Credentials come from your local `.env` (copy `.env.example` and change the
+values). Never commit `.env`.
 
 ## 2. Configure the NiFi flow
 
@@ -464,7 +465,7 @@ $env:KAFKA_BOOTSTRAP_SERVERS = "127.0.0.1:9092"
 $env:KAFKA_CLEAN_TOPIC = "clean-fleet-telematics"
 $env:POSTGRES_URL = "jdbc:postgresql://127.0.0.1:5432/fleet"
 $env:POSTGRES_USER = "fleet"
-$env:POSTGRES_PASSWORD = "fleetpass"
+$env:POSTGRES_PASSWORD = "<POSTGRES_PASSWORD from .env>"
 $env:CHECKPOINT_DIR = "F:\College\3rd year\Big Data\project\spark\checkpoints"
 
 # The raw JDBC calls in streaming_job.py use Class.forName/DriverManager, so
