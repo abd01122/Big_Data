@@ -1,0 +1,35 @@
+# --- Python ---
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- Local secrets / environment ---
+.env
+.env.local
+.env.*.local
+
+# --- Spark / streaming runtime state ---
+checkpoints/
+spark/checkpoints/
+spark-warehouse/
+metastore_db/
+derby.log
+*.log
+
+# --- Maps / data dumps ---
+data/
+*.csv
+*.parquet
+
+# --- IDE / OS ---
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
