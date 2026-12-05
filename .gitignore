@@ -1,4 +1,4 @@
-# --- Python ---
+# Python
 venv/
 .venv/
 __pycache__/
@@ -8,12 +8,12 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 
-# --- Local secrets / environment ---
+# Environment
 .env
 .env.local
 .env.*.local
 
-# --- Spark / streaming runtime state ---
+# Spark runtime
 checkpoints/
 spark/checkpoints/
 spark-warehouse/
@@ -21,12 +21,12 @@ metastore_db/
 derby.log
 *.log
 
-# --- Maps / data dumps ---
+# Data dumps
 data/
 *.csv
 *.parquet
 
-# --- IDE / OS ---
+# IDE / OS
 .idea/
 .vscode/
 *.swp

@@ -1,16 +1,3 @@
--- ---------------------------------------------------------------------------
--- Real-time Commercial Fleet Fuel Efficiency Monitor
--- PostgreSQL schema
---
--- This script is executed automatically the first time the postgres container
--- starts with an empty data directory. To re-run it:
---   docker compose down -v
---   docker compose up -d
--- ---------------------------------------------------------------------------
-
--- ---------------------------------------------------------------------------
--- 1. Rolling-window fuel-efficiency metrics
--- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS fleet_metrics (
     id                       BIGSERIAL PRIMARY KEY,
     vehicle_id               VARCHAR(32)      NOT NULL,
@@ -36,11 +23,7 @@ CREATE INDEX IF NOT EXISTS idx_fleet_metrics_vehicle_window
 CREATE INDEX IF NOT EXISTS idx_fleet_metrics_window_end
     ON fleet_metrics (window_end DESC);
 
--- ---------------------------------------------------------------------------
--- 2. Per-vehicle cumulative state
---    Spark recomputes these totals from fleet_metrics after each batch, so
---    the values are idempotent if a micro-batch is retried.
--- ---------------------------------------------------------------------------
+-- Recomputed from fleet_metrics after each batch, so retries stay idempotent.
 CREATE TABLE IF NOT EXISTS fleet_vehicle_state (
     vehicle_id               VARCHAR(32)      PRIMARY KEY,
     cumulative_idle_seconds  DOUBLE PRECISION NOT NULL DEFAULT 0,
@@ -49,9 +32,6 @@ CREATE TABLE IF NOT EXISTS fleet_vehicle_state (
     updated_at               TIMESTAMPTZ      NOT NULL DEFAULT now()
 );
 
--- ---------------------------------------------------------------------------
--- 3. Speeding / harsh-braking / idling alerts
--- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS fleet_alerts (
     id             BIGSERIAL PRIMARY KEY,
     vehicle_id     VARCHAR(32)      NOT NULL,
@@ -75,11 +55,7 @@ CREATE INDEX IF NOT EXISTS idx_fleet_alerts_vehicle_time
 CREATE INDEX IF NOT EXISTS idx_fleet_alerts_type_time
     ON fleet_alerts (alert_type, event_time DESC);
 
--- ---------------------------------------------------------------------------
--- 4. Staging tables used by Spark JDBC foreachBatch writes.
---    Spark truncates and reloads these, then SQL performs an idempotent
---    INSERT ... ON CONFLICT into the durable tables.
--- ---------------------------------------------------------------------------
+-- Reloaded each micro-batch, then upserted with INSERT ... ON CONFLICT.
 CREATE TABLE IF NOT EXISTS fleet_metrics_stage (
     vehicle_id               VARCHAR(32),
     window_start             TIMESTAMPTZ,
@@ -117,9 +93,6 @@ CREATE TABLE IF NOT EXISTS fleet_alerts_stage_idle (
     event_time     TIMESTAMPTZ
 );
 
--- ---------------------------------------------------------------------------
--- 5. Convenience views for the dashboard / demo queries
--- ---------------------------------------------------------------------------
 CREATE OR REPLACE VIEW fleet_latest_metrics AS
 SELECT DISTINCT ON (vehicle_id)
        vehicle_id,
