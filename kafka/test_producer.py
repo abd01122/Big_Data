@@ -13,16 +13,16 @@ producer = KafkaProducer(
 )
 
 for i in range(1, 6):
-    vehicle_id = f"TRUCK-0{(i % 3) + 1}"
+    vehicle_id = f"TRK-00{(i % 3) + 1}"
     payload = {
         "vehicle_id": vehicle_id,
-        "timestamp": datetime.now(timezone.utc).isoformat(),
-        "latitude": 30.0444 + i * 0.001,
-        "longitude": 31.2357 + i * 0.001,
-        "speed_mph": 55.0 + i * 2,
+        "ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "lat": round(30.0444 + i * 0.001, 6),
+        "lon": round(31.2357 + i * 0.001, 6),
+        "speed_kmh": round(65.0 + i * 3, 1),
         "rpm": 1800 + i * 50,
-        "fuel_flow_gph": 4.5,
-        "ignition_on": True,
+        "fuel_flow_lph": 14.5,
+        "ignition": "ON",
     }
     meta = producer.send(TOPIC, key=vehicle_id, value=payload).get(timeout=10)
     print(f"Sent to {meta.topic} [partition={meta.partition} offset={meta.offset}] key={vehicle_id}")

@@ -19,32 +19,32 @@
 ## Message Schemas (JSON)
 
 ### 1. `raw-fleet-telematics`
-Raw telematics pings emitted by the vehicle simulator (may include dirty/malformed records for NiFi filtering).
+Raw telematics pings emitted by `simulator.py` (`TRK-001`..`TRK-020`) or `replay_kaggle.py` (`VED-xxxx`). Includes ~3% dirty records (`speed_kmh: null` or `< 0`, `lat: 999.0`, missing `fuel_flow_lph`, or duplicates) for NiFi validation.
 
     {
-      "vehicle_id": "TRUCK-01",
-      "timestamp": "2026-12-06T12:00:00Z",
-      "latitude": 30.0444,
-      "longitude": 31.2357,
-      "speed_mph": 58.5,
-      "rpm": 1950,
-      "fuel_flow_gph": 4.5,
-      "ignition_on": true
+      "vehicle_id": "TRK-001",
+      "ts": "2026-12-06T12:00:00Z",
+      "lat": 30.044412,
+      "lon": 31.235705,
+      "speed_kmh": 68.5,
+      "rpm": 2027,
+      "fuel_flow_lph": 15.28,
+      "ignition": "ON"
     }
 
 ### 2. `clean-fleet-telematics`
-Validated and normalized records published by Apache NiFi after filtering invalid/null payloads.
-- Non-null `vehicle_id` and valid ISO-8601 `timestamp`
-- Valid ranges for `speed_mph` (>= 0), `rpm` (>= 0), `fuel_flow_gph` (>= 0), and GPS coordinates
+Validated and unit-normalized records published by Apache NiFi after filtering invalid/null payloads and converting metric units (`km/h`, `L/h`) to imperial units (`mph`, `gallons`) for Spark/PostgreSQL (`db/init.sql`).
+- Non-null `vehicle_id` and valid ISO-8601 `ts`
+- Valid ranges: `speed_kmh >= 0`, `-90 <= lat <= 90`, `-180 <= lon <= 180`, `fuel_flow_lph >= 0`
 
 ### 3. `dlq-fleet-telematics` (Dead-Letter Topic)
-Invalid or unparseable records routed by NiFi for inspection and troubleshooting.
+Invalid, out-of-range, or unparseable records routed by NiFi for inspection and troubleshooting.
 
 ### 4. `fleet-alerts`
 Rule-based alerts (`SPEEDING`, `HARSH_BRAKING`, `IDLING`) matching `db/init.sql`.
 
     {
-      "vehicle_id": "TRUCK-01",
+      "vehicle_id": "TRK-001",
       "alert_type": "SPEEDING",
       "severity": "WARNING",
       "speed_mph": 78.0,
@@ -55,5 +55,5 @@ Rule-based alerts (`SPEEDING`, `HARSH_BRAKING`, `IDLING`) matching `db/init.sql`
     }
 
 ## Operations Commands
-- **Create topics:** `docker exec -i fleet-kafka bash < kafka/create_topics.sh`
-- **Monitor consumer lag:** `docker exec -i fleet-kafka bash < kafka/lag_monitor.sh`
+- **Create topics:** `Get-Content -Raw kafka/create_topics.sh | docker exec -i fleet-kafka bash -c "tr -d '\r' | bash"`
+- **Monitor consumer lag:** `Get-Content -Raw kafka/lag_monitor.sh | docker exec -i fleet-kafka bash -c "tr -d '\r' | bash"`
