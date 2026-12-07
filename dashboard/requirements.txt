@@ -1,0 +1,3 @@
+streamlit==1.42.2
+psycopg2-binary==2.9.10
+pandas==2.2.3

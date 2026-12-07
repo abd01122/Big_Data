@@ -1,0 +1,88 @@
+# Roles 6/7 add-on. This file is separate on purpose: it does not modify the
+# teammate's docker-compose.yml, Spark job, NiFi flow, Kafka scripts or simulator.
+#
+# Start the main stack first, then either:
+#   powershell -ExecutionPolicy Bypass -File .\scripts\start_roles_6_7.ps1
+# or, if the main stack uses the default credentials:
+#   docker compose -f docker-compose.roles.yml up -d --build
+#
+# The main stack's network is used as an external network. If your Compose
+# project name is not the default "fleet-fuel-monitor", override FLEET_NETWORK.
+# POSTGRES_* must match the running database; the launcher detects them.
+name: fleet-roles-6-7
+
+networks:
+  fleet-net:
+    external: true
+    name: ${FLEET_NETWORK:-fleet-fuel-monitor_fleet-net}
+
+volumes:
+  spark_checkpoints_alerts:
+  spark_ivy_alerts:
+
+services:
+  spark-alerts:
+    image: fleet-spark:4.0.1
+    container_name: fleet-spark-alerts
+    restart: unless-stopped
+    user: root
+    networks:
+      - fleet-net
+    ports:
+      - "8082:8082"
+    environment:
+      HOME: "/root"
+      KAFKA_BOOTSTRAP_SERVERS: "kafka:29092"
+      KAFKA_CLEAN_TOPIC: "${KAFKA_CLEAN_TOPIC:-clean-fleet-telematics}"
+      KAFKA_STARTING_OFFSETS: "${KAFKA_STARTING_OFFSETS:-latest}"
+      POSTGRES_URL: "jdbc:postgresql://postgres:5432/${POSTGRES_DB:-fleet}"
+      POSTGRES_USER: "${POSTGRES_USER:-fleet}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-fleetpass}"
+      CHECKPOINT_DIR: "/tmp/spark-checkpoints"
+      WINDOW_DURATION: "${WINDOW_DURATION:-1 minute}"
+      WATERMARK_DELAY: "${WATERMARK_DELAY:-30 seconds}"
+      TRIGGER_INTERVAL: "${TRIGGER_INTERVAL:-10 seconds}"
+      PING_INTERVAL_SECONDS: "${PING_INTERVAL_SECONDS:-1.0}"
+      # The simulator's forced speeding scenario settles at 105 km/h (~65.2 mph).
+      SPEED_LIMIT_MPH: "${SPEED_LIMIT_MPH:-65}"
+      IDLE_ALERT_SECONDS: "${IDLE_ALERT_SECONDS:-60}"
+      HARSH_BRAKE_DROP_MPH: "${HARSH_BRAKE_DROP_MPH:-10}"
+    entrypoint: ["/opt/spark/bin/spark-submit"]
+    command:
+      - "--master"
+      - "local[2]"
+      - "--driver-memory"
+      - "640m"
+      - "--conf"
+      - "spark.ui.port=8082"
+      - "--conf"
+      - "spark.sql.shuffle.partitions=4"
+      - "--conf"
+      - "spark.driver.maxResultSize=256m"
+      - "--packages"
+      - "org.apache.spark:spark-sql-kafka-0-10_2.13:4.0.1"
+      - "/opt/spark-apps/alerts_job.py"
+    volumes:
+      - ./spark:/opt/spark-apps:ro
+      - spark_checkpoints_alerts:/tmp/spark-checkpoints
+      - spark_ivy_alerts:/root/.ivy2
+    mem_limit: 1000m
+
+  dashboard:
+    build:
+      context: ./dashboard
+      dockerfile: Dockerfile
+    image: fleet-dashboard-roles:1.0
+    container_name: fleet-dashboard-roles
+    restart: unless-stopped
+    networks:
+      - fleet-net
+    ports:
+      - "8502:8501"
+    environment:
+      POSTGRES_HOST: "postgres"
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: "${POSTGRES_DB:-fleet}"
+      POSTGRES_USER: "${POSTGRES_USER:-fleet}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-fleetpass}"
+    mem_limit: 300m
