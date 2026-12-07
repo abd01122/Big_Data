@@ -18,7 +18,6 @@ networks:
 
 volumes:
   spark_checkpoints_alerts:
-  spark_ivy_alerts:
 
 services:
   spark-alerts:
@@ -59,13 +58,10 @@ services:
       - "spark.sql.shuffle.partitions=4"
       - "--conf"
       - "spark.driver.maxResultSize=256m"
-      - "--packages"
-      - "org.apache.spark:spark-sql-kafka-0-10_2.13:4.0.1"
       - "/opt/spark-apps/alerts_job.py"
     volumes:
       - ./spark:/opt/spark-apps:ro
       - spark_checkpoints_alerts:/tmp/spark-checkpoints
-      - spark_ivy_alerts:/root/.ivy2
     mem_limit: 1000m
 
   dashboard:

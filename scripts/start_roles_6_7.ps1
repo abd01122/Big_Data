@@ -83,7 +83,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Host ""
-Write-Host "Role 6/7 add-on is starting:" -ForegroundColor Green
+Write-Host "Alerts and dashboard are starting:" -ForegroundColor Green
 Write-Host "  Dashboard:       http://localhost:8502"
 Write-Host "  Alerts Spark UI: http://localhost:8082"
 Write-Host ""
