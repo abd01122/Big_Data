@@ -37,6 +37,26 @@ Validated and unit-normalized records published by Apache NiFi after filtering i
 - Non-null `vehicle_id` and valid ISO-8601 `ts`
 - Valid ranges: `speed_kmh >= 0`, `-90 <= lat <= 90`, `-180 <= lon <= 180`, `fuel_flow_lph >= 0`
 
+> **Note:** field names change between raw and clean. `speed_kmh` becomes `speed_mph` and `fuel_flow_lph` becomes `fuel_flow_gph`. Spark must read the clean names, otherwise it gets `null` silently.
+
+| Raw field | Clean field | Conversion |
+|---|---|---|
+| `speed_kmh` | `speed_mph` | `speed_kmh * 0.621371` (1 decimal) |
+| `fuel_flow_lph` | `fuel_flow_gph` | `fuel_flow_lph * 0.264172` (2 decimals) |
+
+    {
+      "vehicle_id": "TRK-001",
+      "ts": "2026-12-07T12:00:05Z",
+      "lat": 30.044400,
+      "lon": 31.235700,
+      "speed_mph": 55.2,
+      "rpm": 2100,
+      "fuel_flow_gph": 4.85,
+      "ignition": "ON"
+    }
+
+**Message format:** each message on `clean-fleet-telematics` is a single JSON object (one per line, no array wrapper), keyed by `vehicle_id`. Consumers (Spark) should ignore empty or unparseable messages. Duplicate records and malformed `ts` values are not filtered yet.
+
 ### 3. `dlq-fleet-telematics` (Dead-Letter Topic)
 Invalid, out-of-range, or unparseable records routed by NiFi for inspection and troubleshooting.
 
