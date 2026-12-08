@@ -71,28 +71,6 @@ CREATE TABLE IF NOT EXISTS fleet_metrics_stage (
     cumulative_idle_seconds  DOUBLE PRECISION
 );
 
-CREATE TABLE IF NOT EXISTS fleet_alerts_stage_event (
-    vehicle_id     VARCHAR(32),
-    alert_type     VARCHAR(32),
-    severity       VARCHAR(16),
-    speed_mph      DOUBLE PRECISION,
-    mpg            DOUBLE PRECISION,
-    idle_seconds   DOUBLE PRECISION,
-    message        TEXT,
-    event_time     TIMESTAMPTZ
-);
-
-CREATE TABLE IF NOT EXISTS fleet_alerts_stage_idle (
-    vehicle_id     VARCHAR(32),
-    alert_type     VARCHAR(32),
-    severity       VARCHAR(16),
-    speed_mph      DOUBLE PRECISION,
-    mpg            DOUBLE PRECISION,
-    idle_seconds   DOUBLE PRECISION,
-    message        TEXT,
-    event_time     TIMESTAMPTZ
-);
-
 CREATE OR REPLACE VIEW fleet_latest_metrics AS
 SELECT DISTINCT ON (vehicle_id)
        vehicle_id,

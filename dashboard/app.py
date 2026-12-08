@@ -36,13 +36,13 @@ st.markdown(
       }
       div[data-testid="stMetric"] label { color: #9ca3af; }
       div[data-testid="stMetricValue"] { color: #f9fafb; }
-      div[data-testid="stMetricDelta"] { font-size: 0.85rem; }
       .fleet-subtitle { color: #9ca3af; margin-top: -0.6rem; margin-bottom: 1.2rem; }
       .pipeline-chip {
           display: inline-block; padding: 4px 12px; border-radius: 999px;
           background: #052e16; color: #86efac; border: 1px solid #166534;
           font-size: 0.8rem; font-weight: 600; margin-right: 6px;
       }
+      div[data-stale="true"] { opacity: 1 !important; transition: none !important; }
     </style>
     """,
     unsafe_allow_html=True,
@@ -67,13 +67,6 @@ def query_df(sql, params=None):
         return pd.read_sql_query(sql, conn, params=params)
     finally:
         conn.close()
-
-
-def scalar(sql):
-    frame = query_df(sql)
-    if frame.empty:
-        return None
-    return frame.iloc[0, 0]
 
 
 @st.fragment(run_every=5)
@@ -326,20 +319,5 @@ def render():
             st.info("Waiting for Spark to write the first window.")
         else:
             st.dataframe(state, use_container_width=True, hide_index=True)
-
-        with st.expander("How this dashboard reads the data"):
-            st.markdown(
-                """
-                - `fleet_metrics` — one row per vehicle per 1-minute tumbling window.
-                - `fleet_alerts` — deduplicated by `(vehicle_id, alert_type, event_time)`.
-                - `fleet_vehicle_state` — cumulative idle seconds and distance per vehicle,
-                  recomputed from `fleet_metrics` after every Spark micro-batch.
-                - `fleet_latest_metrics` — view used for the live table above.
-
-                Alerts fire when a window contains speed above the configured limit,
-                a harsh-braking event, or at least the configured idle threshold.
-                """
-            )
-
 
 render()

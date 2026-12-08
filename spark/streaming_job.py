@@ -18,7 +18,6 @@ PG_URL = os.environ.get("POSTGRES_URL", "jdbc:postgresql://postgres:5432/fleet")
 PG_USER = os.environ.get("POSTGRES_USER", "fleet")
 PG_PASS = os.environ.get("POSTGRES_PASSWORD", "fleetpass")
 
-# schema for kafka messages (check field names with nifi later)
 SCHEMA = StructType([
     StructField("vehicle_id", StringType()),
     StructField("ts", StringType()),

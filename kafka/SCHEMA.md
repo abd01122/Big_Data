@@ -33,16 +33,19 @@ Raw telematics pings emitted by `simulator.py` (`TRK-001`..`TRK-020`) or `replay
     }
 
 ### 2. `clean-fleet-telematics`
-Validated and unit-normalized records published by Apache NiFi after filtering invalid/null payloads and converting metric units (`km/h`, `L/h`) to imperial units (`mph`, `gallons`) for Spark/PostgreSQL (`db/init.sql`).
-- Non-null `vehicle_id` and valid ISO-8601 `ts`
-- Valid ranges: `speed_kmh >= 0`, `-90 <= lat <= 90`, `-180 <= lon <= 180`, `fuel_flow_lph >= 0`
+Validated and unit-normalized records published by Apache NiFi after filtering invalid/null payloads and converting metric units (`km/h`, `L/h`) to imperial units (`mph`, `gallons`) for Spark/PostgreSQL (`db/init.sql`). Conversion factors are `0.621371` for `speed_kmh → speed_mph` and `0.264172` for `fuel_flow_lph → fuel_flow_gph`, with no NiFi rounding.
+- Non-null + non-empty `vehicle_id`
+- Non-null + non-empty `ts`; malformed non-empty `ts` is not independently re-parsed by NiFi and may be dropped by Spark
+- `speed_kmh` present + `>= 0`, `fuel_flow_lph` present + `>= 0`
+- `lat`, `lon` present + in range `-90 <= lat <= 90`, `-180 <= lon <= 180`
+- Numeric type conversion must succeed; failures route to `dlq` when `QueryRecord` can route the original record
 
 > **Note:** field names change between raw and clean. `speed_kmh` becomes `speed_mph` and `fuel_flow_lph` becomes `fuel_flow_gph`. Spark must read the clean names, otherwise it gets `null` silently.
 
 | Raw field | Clean field | Conversion |
 |---|---|---|
-| `speed_kmh` | `speed_mph` | `speed_kmh * 0.621371` (1 decimal) |
-| `fuel_flow_lph` | `fuel_flow_gph` | `fuel_flow_lph * 0.264172` (2 decimals) |
+| `speed_kmh` | `speed_mph` | `speed_kmh * 0.621371`; no rounding |
+| `fuel_flow_lph` | `fuel_flow_gph` | `fuel_flow_lph * 0.264172`; no rounding |
 
     {
       "vehicle_id": "TRK-001",
@@ -55,13 +58,13 @@ Validated and unit-normalized records published by Apache NiFi after filtering i
       "ignition": "ON"
     }
 
-**Message format:** each message on `clean-fleet-telematics` is a single JSON object (one per line, no array wrapper), keyed by `vehicle_id`. Consumers (Spark) should ignore empty or unparseable messages. Duplicate records and malformed `ts` values are not filtered yet.
+**Message format:** each message on `clean-fleet-telematics` is a single JSON object (one per line, no array wrapper), keyed by `vehicle_id`. With `include-zero-record-flowfiles=false`, `QueryRecord` does not emit extra empty outputs. Consumers should still ignore empty or unparseable messages on topics containing older test data. Duplicate records and malformed non-empty `ts` values are not filtered in NiFi; missing/empty `ts` values are rejected. `fleet_alerts` rows are deduplicated by `(vehicle_id, alert_type, event_time)`, `fleet_metrics` by `(vehicle_id, window_start, window_end)`.
 
 ### 3. `dlq-fleet-telematics` (Dead-Letter Topic)
 Invalid, out-of-range, or unparseable records routed by NiFi for inspection and troubleshooting.
 
 ### 4. `fleet-alerts`
-Rule-based alerts (`SPEEDING`, `HARSH_BRAKING`, `IDLING`) matching `db/init.sql`.
+Rule-based alerts (`SPEEDING`, `HARSH_BRAKING`, `IDLING`) matching `db/init.sql`, published by `spark-alerts` to `fleet-alerts`. Fields are `vehicle_id`, `alert_type`, `severity`, `speed_mph`, `mpg`, `idle_seconds`, `message`, `event_time`. Spark `to_json` omits null-valued keys in JSON; PostgreSQL `fleet_alerts` retains them as `NULL`.
 
     {
       "vehicle_id": "TRK-001",
@@ -75,5 +78,7 @@ Rule-based alerts (`SPEEDING`, `HARSH_BRAKING`, `IDLING`) matching `db/init.sql`
     }
 
 ## Operations Commands
-- **Create topics:** `Get-Content -Raw kafka/create_topics.sh | docker exec -i fleet-kafka bash -c "tr -d '\r' | bash"`
+`docker compose up -d` runs `kafka-init`, which creates all four topics. `kafka/create_topics.sh`, `kafka/lag_monitor.sh` are UTF-8 no-BOM + LF. PowerShell `Get-Content` piping can append `\r`, so `tr -d '\r'` remains useful before piping into Linux `bash`.
+
+- **Create topics (standalone):** `Get-Content -Raw kafka/create_topics.sh | docker exec -i fleet-kafka bash -c "tr -d '\r' | bash"`
 - **Monitor consumer lag:** `Get-Content -Raw kafka/lag_monitor.sh | docker exec -i fleet-kafka bash -c "tr -d '\r' | bash"`

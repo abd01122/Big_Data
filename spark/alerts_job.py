@@ -13,7 +13,7 @@ only the alert-related columns/rows in PostgreSQL:
 The parser accepts both clean-topic contracts used in the project:
 
   * NiFi role-4 branch: speed_mph / fuel_flow_gph
-  * completed flow:     speed_kmh / fuel_flow_lph (+ optional harsh_brake)
+  * completed flow:     `speed_kmh` / `fuel_flow_lph`
 
 so it can read either producer without changing their code.
 """
@@ -61,8 +61,6 @@ TELEMETRY_SCHEMA = T.StructType(
         T.StructField("fuel_flow_lph", T.DoubleType(), True),
         T.StructField("rpm", T.IntegerType(), True),
         T.StructField("ignition", T.StringType(), True),
-        T.StructField("harsh_brake", T.BooleanType(), True),
-        T.StructField("deceleration_kmh_s", T.DoubleType(), True),
     ]
 )
 
@@ -322,6 +320,29 @@ def process_batch(batch_df, batch_id, run_sql):
         write_jdbc(metrics, "fleet_metrics_stage_alerts")
         if alert_count:
             write_jdbc(alerts, "fleet_alerts_stage_alerts")
+            kafka_alerts = alerts.select(
+                F.col("vehicle_id").cast("string").alias("key"),
+                F.to_json(
+                    F.struct(
+                        F.col("vehicle_id"),
+                        F.col("alert_type"),
+                        F.col("severity"),
+                        F.col("speed_mph"),
+                        F.col("mpg"),
+                        F.col("idle_seconds"),
+                        F.col("message"),
+                        F.col("event_time"),
+                    )
+                ).alias("value"),
+            )
+            (
+                kafka_alerts.write
+                .format("kafka")
+                .mode("append")
+                .option("kafka.bootstrap.servers", KAFKA_BOOTSTRAP)
+                .option("topic", "fleet-alerts")
+                .save()
+            )
 
         run_sql(
             [

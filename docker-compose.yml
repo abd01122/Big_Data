@@ -71,6 +71,8 @@ services:
         echo "Creating fleet topics..."
         /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --create --if-not-exists --topic raw-fleet-telematics --partitions 3 --replication-factor 1
         /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --create --if-not-exists --topic clean-fleet-telematics --partitions 3 --replication-factor 1
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --create --if-not-exists --topic dlq-fleet-telematics --partitions 3 --replication-factor 1
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --create --if-not-exists --topic fleet-alerts --partitions 3 --replication-factor 1
         echo "Topics now available:"
         /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --list
 

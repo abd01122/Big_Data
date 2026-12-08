@@ -58,6 +58,8 @@ services:
       - "spark.sql.shuffle.partitions=4"
       - "--conf"
       - "spark.driver.maxResultSize=256m"
+      - "--packages"
+      - "org.apache.spark:spark-sql-kafka-0-10_2.13:4.0.1"
       - "/opt/spark-apps/alerts_job.py"
     volumes:
       - ./spark:/opt/spark-apps:ro

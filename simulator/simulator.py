@@ -26,7 +26,7 @@ class Truck:
         """Force one truck to behave in a way that triggers a specific alert."""
         self.scenario = scenario
         if scenario == "speeding":
-            self.state, self.ticks_left, self.target_speed = "DRIVING", 10**6, 105
+            self.state, self.ticks_left, self.target_speed = "DRIVING", 10**6, 125
         elif scenario == "long_idle":
             self.state, self.ticks_left, self.speed = "IDLING", idle_ticks, 0.0
         elif scenario == "harsh_braking":
@@ -49,7 +49,7 @@ class Truck:
                 self.state = "DRIVING"
                 self.ticks_left = random.randint(40, 200)
                 # 20% of trips are speeding trips
-                self.target_speed = random.uniform(95, 110) if random.random() < 0.2 else random.uniform(40, 80)
+                self.target_speed = random.uniform(115, 130) if random.random() < 0.2 else random.uniform(40, 80)
             else:
                 self.state, self.ticks_left = "PARKED", random.randint(10, 60)
         elif self.state == "DRIVING":
